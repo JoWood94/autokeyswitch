@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Build output (xcodebuild -derivedDataPath build/DerivedData)
+build/
+DerivedData/
+
+# Xcode per-user state
+xcuserdata/
+*.xcuserstate
+
+# Local signing identity (see Config/Signing.xcconfig)
+Config/Signing.local.xcconfig
+
+# Local copy of the Claude Design canvas
+Design/canvas/

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <style>@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@800&amp;display=block');</style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A3F47"/>
+      <stop offset="1" stop-color="#1B1E23"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#shadow)"/>
+  <!-- IT keycap (back) -->
+  <rect x="196" y="232" width="340" height="340" rx="64" fill="#AEB3BB"/>
+  <rect x="224" y="250" width="284" height="264" rx="48" fill="#F2F3F5"/>
+  <text x="366" y="431" text-anchor="middle" font-family="Nunito, ui-rounded, system-ui, sans-serif" font-weight="800" font-size="140" fill="#2A2E35">IT</text>
+  <!-- US keycap (front) -->
+  <rect x="488" y="452" width="340" height="340" rx="64" fill="#C96D30" stroke="#2B2F36" stroke-width="16" paint-order="stroke"/>
+  <rect x="516" y="470" width="284" height="264" rx="48" fill="#FF8A3D"/>
+  <text x="658" y="651" text-anchor="middle" font-family="Nunito, ui-rounded, system-ui, sans-serif" font-weight="800" font-size="140" fill="#FFFFFF">US</text>
+  <!-- swap arrows -->
+  <g fill="none" stroke="#E2E4E8" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M590 290 C700 260 770 320 780 410"/>
+    <path d="M746 374 L780 412 L805 367"/>
+    <path d="M440 740 C330 760 270 700 262 620"/>
+    <path d="M236 663 L262 618 L296 657"/>
+  </g>
+</svg>
