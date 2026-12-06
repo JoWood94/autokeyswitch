@@ -19,9 +19,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         monitor.onKeyDown = { [weak self] info in self?.keyboardUsed(info) }
         // Keep the icon in sync with the active layout, whoever changes it.
+        // A menu bar app is never the active app, so ask for immediate delivery:
+        // by default these notifications are held back while the app is inactive.
         DistributedNotificationCenter.default().addObserver(
             self, selector: #selector(inputSourceChanged),
-            name: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil)
+            name: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil,
+            suspensionBehavior: .deliverImmediately)
         startMonitoring()
         updateIcon()
     }
@@ -51,7 +54,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // se cambi lingua a mano, la tua scelta resta finché non cambi tastiera.
         guard info.kind != lastKind else { return }
         lastKind = info.kind
-        updateIcon()
         log("\(info.kind.label) keyboard: \(info.name) [\(info.transport)]")
 
         guard Settings.enabled else { return }
@@ -59,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard InputSources.currentID() != target else { return }
         let ok = InputSources.select(id: target)
         log(ok ? "→ \(target)" : "cannot select \(target): is it enabled in System Settings > Keyboard?")
+        updateIcon()
     }
 
     // MARK: - Icona

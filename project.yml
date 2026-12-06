@@ -18,6 +18,7 @@ targets:
         CFBundleVersion: "1"
         LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
         LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
         NSHighResolutionCapable: true
     configFiles:
       Debug: Config/Signing.xcconfig
