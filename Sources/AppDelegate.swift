@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var retryTimer: Timer?
     private var shownLabel: String?
     private var swapTimer: Timer?
+    /// The last layout the app selected itself, so that change isn't "learned".
+    private var appSelectedID: String?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -29,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
     }
 
-    // MARK: - Monitoraggio
+    // MARK: - Monitoring
 
     private func startMonitoring() {
         if monitor.start() {
@@ -38,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         log("Input Monitoring permission missing, requesting it")
         KeyboardMonitor.requestAccess()
-        // Appena l'utente concede il permesso, parte da solo.
+        // Starts on its own as soon as the user grants the permission.
         retryTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] timer in
             guard let self, self.monitor.start() else { return }
             timer.invalidate()
@@ -50,23 +52,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func keyboardUsed(_ info: KeyboardInfo) {
         lastKeyboardName = info.name
-        // Cambia solo quando passi da una tastiera all'altra:
-        // se cambi lingua a mano, la tua scelta resta finché non cambi tastiera.
+        // Switch only when moving from one keyboard to the other:
+        // a layout picked by hand stays until you change keyboard.
         guard info.kind != lastKind else { return }
         lastKind = info.kind
         log("\(info.kind.label) keyboard: \(info.name) [\(info.transport)]")
 
-        guard Settings.enabled else { return }
-        let target = Settings.sourceID(for: info.kind)
+        guard Settings.enabled, let target = Settings.sourceID(for: info.kind) else { return }
         guard InputSources.currentID() != target else { return }
+        appSelectedID = target
         let ok = InputSources.select(id: target)
         log(ok ? "→ \(target)" : "cannot select \(target): is it enabled in System Settings > Keyboard?")
         updateIcon()
     }
 
-    // MARK: - Icona
+    // MARK: - Icon
 
     @objc private func inputSourceChanged() {
+        // Learn: a layout the user picks while typing on a keyboard becomes that keyboard's layout.
+        let current = InputSources.currentID()
+        if current == appSelectedID {
+            appSelectedID = nil
+        } else if Settings.enabled, monitor.isRunning, let kind = lastKind {
+            if Settings.sourceID(for: kind) != current {
+                Settings.setSourceID(current, for: kind)
+                log("learned \(kind.label) keyboard → \(current)")
+            }
+        }
         updateIcon()
     }
 
@@ -74,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func updateIcon() {
         guard let button = statusItem.button else { return }
         button.appearsDisabled = !Settings.enabled
-        let label = monitor.isRunning ? InputSources.shortLabel(for: InputSources.currentID()) : "!"
+        let label = monitor.isRunning ? InputSources.shortLabel(for: InputSources.current()) : "!"
         guard label != shownLabel else { return }
         let previous = shownLabel
         shownLabel = label
@@ -114,10 +126,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         let sources = InputSources.enabled()
-        for kind in [KeyboardKind.builtIn, .external] {
+        let kinds = [KeyboardKind.builtIn, .external]
+        for kind in kinds {
             let current = Settings.sourceID(for: kind)
             let title = kind == .builtIn ? "Built-in keyboard" : "External keyboard"
-            let parent = NSMenuItem(title: "\(title): \(InputSources.name(for: current))", action: nil, keyEquivalent: "")
+            let layout = current.map(InputSources.name(for:)) ?? "Not set"
+            let parent = NSMenuItem(title: "\(title): \(layout)", action: nil, keyEquivalent: "")
             let sub = NSMenu()
             for source in sources {
                 let entry = item(source.name, #selector(chooseSource(_:)))
@@ -127,6 +141,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             parent.submenu = sub
             menu.addItem(parent)
+        }
+        if kinds.contains(where: { Settings.sourceID(for: $0) == nil }) {
+            let hint = NSMenuItem(title: "Tip: switch layout once while typing on each keyboard", action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            menu.addItem(hint)
         }
 
         menu.addItem(.separator())
@@ -144,7 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleEnabled() {
         Settings.enabled.toggle()
-        lastKind = nil // al prossimo tasto riapplica subito la lingua giusta
+        lastKind = nil // the next key press applies the right layout again
         updateIcon()
     }
 
@@ -152,7 +171,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let pair = sender.representedObject as? [String],
               let kind = KeyboardKind(rawValue: pair[0]) else { return }
         Settings.setSourceID(pair[1], for: kind)
-        if lastKind == kind, Settings.enabled { InputSources.select(id: pair[1]) }
+        if lastKind == kind, Settings.enabled {
+            appSelectedID = pair[1]
+            InputSources.select(id: pair[1])
+        }
     }
 
     @objc private func toggleLaunchAtLogin() {

@@ -1,58 +1,75 @@
 # AutoKeySwitch
 
-App per la barra dei menu di macOS che cambia la lingua di input in base alla tastiera su cui stai scrivendo:
+A macOS menu bar app that switches the input layout based on the keyboard you're typing on.
+Give the MacBook's built-in keyboard one layout and external keyboards another, and AutoKeySwitch
+changes layout the moment you start typing on the other keyboard. For example:
 
-- tastiera integrata del MacBook → **Italiano – Pro**
-- qualsiasi tastiera esterna → **U.S. International – PC**
+- a German QWERTZ MacBook with an external US keyboard: built-in → **German**, external → **U.S.**
+- a US MacBook with an external French AZERTY keyboard: built-in → **U.S.**, external → **French**
+- an Italian MacBook with an external keyboard used for coding: built-in → **Italian – Pro**, external → **U.S. International – PC**
 
-I layout si cambiano dal menu dell'app e devono essere abilitati in *Impostazioni di Sistema → Tastiera → Sorgenti di input*.
+Any layout enabled in *System Settings → Keyboard → Input Sources* works.
 
-## Compilare e avviare
+The menu bar icon shows two keys: the one in front is the active layout (US, DE, IT…), and the keys swap places when it changes.
 
-1. Apri `AutoKeySwitch.xcodeproj` in Xcode e premi **⌘R**.
-2. Al primo avvio macOS chiede il permesso **Monitoraggio input**: concedilo in
-   *Impostazioni di Sistema → Privacy e sicurezza → Monitoraggio input*.
-   Finché manca, nella barra dei menu il tasto davanti mostra un punto esclamativo. Appena concedi il permesso, l'app parte da sola.
-3. Per tenerla sempre attiva: *Product → Archive* (oppure copia l'app compilata in `~/Applications`) e poi, dal menu dell'app, scegli **Open at Login**.
+## Setup
 
-Requisiti: macOS 13 o successivo, Xcode.
+There's nothing to configure up front. The first time, switch layout by hand (🌐 / Fn or ⌃Space)
+while typing on each keyboard: AutoKeySwitch remembers it for that keyboard and applies it from then on.
+You can also pick each layout from the app's menu (**Built-in keyboard** / **External keyboard**).
 
-Il progetto Xcode viene generato da `project.yml` con [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-Se modifichi `project.yml`, rigeneralo con `xcodegen generate`.
+## Installation
 
-### Firma
-
-Di base l'app viene firmata con "Sign to Run Locally", quindi chiunque la può compilare senza un account Apple.
-In questo modo però macOS richiede di nuovo il permesso Monitoraggio input dopo ogni ricompilazione.
-Per evitarlo, firma con il tuo certificato:
-copia `Config/Signing.local.xcconfig.example` in `Config/Signing.local.xcconfig` e inserisci certificato e Team ID.
-Quel file non viene mai committato.
-
-## Icone
-
-- `Design/AppIcon.svg` è il sorgente dell'icona dell'app. Dopo averlo modificato, rigenera i PNG con
-  `swift tools/render-app-icon.swift` (dalla cartella del progetto).
-- L'icona della barra dei menu è disegnata dal codice (`Sources/MenuBarIcon.swift`): due tasti con le frecce di sync.
-  Il tasto davanti mostra la lingua attiva (US, IT…); quando la lingua cambia, i due tasti si scambiano di posto.
-  "!" = manca il permesso Monitoraggio input.
-
-## Come funziona
-
-- `KeyboardMonitor.swift` ascolta i tasti premuti con IOHIDManager e legge da quale dispositivo arrivano.
-  La tastiera del MacBook ha la proprietà `Built-In`; tutte le altre sono considerate esterne.
-  Del tasto premuto conta solo da quale tastiera arriva: il carattere non viene né salvato né inviato.
-- `InputSources.swift` cambia il layout con le API Text Input Sources (TIS).
-- La lingua cambia solo quando passi da una tastiera all'altra. Se la cambi a mano, la tua scelta resta finché non cambi tastiera.
-
-## Limiti noti
-
-- Il cambio avviene sul primo tasto premuto sulla nuova tastiera, quindi quel carattere può uscire ancora con il layout precedente.
-  Per evitarlo, tocca prima un modificatore (⇧ o ⌘): basta anche quello per far cambiare la lingua.
-- Gli strumenti che creano una tastiera virtuale (Karabiner-Elements e simili) fanno sembrare esterni tutti i tasti.
-
-## Diagnostica
+There is no ready-made download: you build the app on your own Mac. You need **Xcode** (free); you **don't** need an Apple developer account.
 
 ```bash
-"/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --list      # tastiere viste e layout abilitati
-"/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --verbose   # log di ogni cambio
+git clone https://github.com/JoWood94/autokeyswitch.git
 ```
+
+```bash
+cd autokeyswitch && ./scripts/install.sh
+```
+
+The script builds the app, installs it in Applications and launches it. On first launch grant the
+**Input Monitoring** permission, then turn on **Open at Login** from the app's menu.
+
+👉 Full guide (requirements, building from Xcode, updating, signing, troubleshooting): **[BUILD.md](BUILD.md)**
+
+## Development
+
+The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+If you change `project.yml`, regenerate it with `xcodegen generate`.
+
+## Icons
+
+- `Design/AppIcon.svg` is the source of the app icon. After editing it, regenerate the PNGs with
+  `swift tools/render-app-icon.swift` (from the project folder).
+- The menu bar icon is drawn in code (`Sources/MenuBarIcon.swift`): two keys with sync arrows.
+  The front key shows the active layout (US, IT…); when the layout changes, the two keys swap places.
+  "!" = the Input Monitoring permission is missing.
+
+## How it works
+
+- `KeyboardMonitor.swift` listens to key presses with IOHIDManager and reads which device they come from.
+  The MacBook keyboard has the `Built-In` property; every other keyboard counts as external.
+  Only the source keyboard of a key press matters: characters are never stored or sent anywhere.
+- `InputSources.swift` switches the layout with the Text Input Sources (TIS) API.
+- The layout changes only when you move from one keyboard to the other.
+- A layout you pick by hand while typing on a keyboard becomes that keyboard's layout (stored in the app's preferences).
+
+## Known limitations
+
+- The switch happens on the first key pressed on the new keyboard, so that character may still come out in the previous layout.
+  To avoid it, tap a modifier first (⇧ or ⌘): that's enough to switch the layout.
+- Tools that create a virtual keyboard (Karabiner-Elements and similar) make every key press look external.
+
+## Diagnostics
+
+```bash
+"/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --list      # detected keyboards and enabled layouts
+"/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --verbose   # log every switch
+```
+
+## License
+
+[MIT](LICENSE)

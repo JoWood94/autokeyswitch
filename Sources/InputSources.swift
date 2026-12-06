@@ -7,7 +7,7 @@ struct InputSource {
     fileprivate let ref: TISInputSource
 }
 
-/// Sorgenti di input da tastiera (layout) abilitate in Impostazioni di Sistema.
+/// Keyboard input sources (layouts) enabled in System Settings.
 enum InputSources {
     static func enabled() -> [InputSource] {
         let filter = [
@@ -19,8 +19,20 @@ enum InputSources {
         return list.map(make)
     }
 
+    /// Every keyboard layout installed on this Mac, enabled or not.
+    static func installed() -> [InputSource] {
+        let filter = [kTISPropertyInputSourceCategory: kTISCategoryKeyboardInputSource!] as CFDictionary
+        guard let list = TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource]
+        else { return [] }
+        return list.map(make)
+    }
+
+    static func current() -> InputSource {
+        make(TISCopyCurrentKeyboardInputSource().takeRetainedValue())
+    }
+
     static func currentID() -> String {
-        make(TISCopyCurrentKeyboardInputSource().takeRetainedValue()).id
+        current().id
     }
 
     @discardableResult
@@ -34,14 +46,18 @@ enum InputSources {
     }
 
     /// Two-letter tag for the menu bar key: "US", "IT", "DE"…
-    static func shortLabel(for id: String) -> String {
-        let layout = id.components(separatedBy: ".").last ?? id
-        if layout.hasPrefix("US") || layout.hasPrefix("ABC") { return "US" }
-        if layout.hasPrefix("British") { return "UK" }
-        if let language = enabled().first(where: { $0.id == id })?.languages.first {
-            return String(language.prefix(2)).uppercased()
-        }
-        return String(layout.prefix(2)).uppercased()
+    /// Read from the source itself, so it works for any layout.
+    static func shortLabel(for source: InputSource) -> String {
+        let layout = source.id.components(separatedBy: ".").last ?? source.id
+        let language = source.languages.first ?? ""
+        // Layouts whose language code alone would be ambiguous.
+        let byLayout = ["US": "US", "British": "UK", "Brazilian": "BR", "Australian": "AU", "Irish": "IE"]
+        if let tag = byLayout.first(where: { layout.hasPrefix($0.key) })?.value { return tag }
+        if layout.hasPrefix("ABC"), language == "en" { return "US" }
+        // Ukrainian's language code ("uk") would read as United Kingdom.
+        if language == "uk" { return "UA" }
+        if language.count >= 2 { return String(language.prefix(2)).uppercased() }
+        return String(layout.filter(\.isLetter).prefix(2)).uppercased()
     }
 
     private static func make(_ ref: TISInputSource) -> InputSource {

@@ -8,7 +8,7 @@ func log(_ message: String) {
     fflush(stdout)
 }
 
-// --list: stampa le tastiere collegate e come vengono classificate, poi esce.
+// --list: print the connected keyboards and how they are classified, then exit.
 if CommandLine.arguments.contains("--list") {
     let monitor = KeyboardMonitor()
     print("Input Monitoring permission: \(KeyboardMonitor.accessGranted ? "granted" : "NOT granted")")
@@ -21,7 +21,7 @@ if CommandLine.arguments.contains("--list") {
     for source in InputSources.enabled() {
         print("  \(source.id)  —  \(source.name)")
     }
-    print("\nSettings: built-in → \(Settings.sourceID(for: .builtIn)), external → \(Settings.sourceID(for: .external))")
+    print("\nSettings: built-in → \(Settings.sourceID(for: .builtIn) ?? "not set"), external → \(Settings.sourceID(for: .external) ?? "not set")")
     exit(0)
 }
 

@@ -16,8 +16,8 @@ struct KeyboardInfo {
     let productID: Int
 }
 
-/// Ascolta i tasti premuti su tutte le tastiere HID e dice da quale tastiera arrivano.
-/// Richiede il permesso "Monitoraggio input" (Input Monitoring).
+/// Listens to key presses on every HID keyboard and reports which keyboard they came from.
+/// Requires the Input Monitoring permission.
 final class KeyboardMonitor {
     var onKeyDown: ((KeyboardInfo) -> Void)?
 
@@ -40,7 +40,7 @@ final class KeyboardMonitor {
             Unmanaged<KeyboardMonitor>.fromOpaque(context).takeUnretainedValue().handle(value)
         }, Unmanaged.passUnretained(self).toOpaque())
 
-        // commonModes: continua a ricevere eventi anche mentre il menu è aperto.
+        // commonModes: keep receiving events while the menu is open.
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
     }
 
@@ -71,8 +71,8 @@ final class KeyboardMonitor {
     private func handle(_ value: IOHIDValue) {
         let element = IOHIDValueGetElement(value)
         let usage = IOHIDElementGetUsage(element)
-        // 0x04...0xE7 = tasti veri (lettere, numeri, simboli, modificatori).
-        // Esclude i codici di stato (rollover ecc.) e i rilasci (valore 0).
+        // 0x04...0xE7 = real keys (letters, digits, symbols, modifiers).
+        // Skips status codes (rollover etc.) and key releases (value 0).
         guard IOHIDElementGetUsagePage(element) == UInt32(kHIDPage_KeyboardOrKeypad),
               (0x04...0xE7).contains(usage),
               IOHIDValueGetIntegerValue(value) != 0
@@ -85,8 +85,8 @@ final class KeyboardMonitor {
             IOHIDDeviceGetProperty(device, key as CFString) as? T
         }
         let transport: String = prop(kIOHIDTransportKey) ?? ""
-        // "Built-In" è impostato dal kernel per la tastiera del MacBook.
-        // Se manca, i trasporti interni (FIFO su Apple Silicon, SPI sui Mac Intel) la identificano.
+        // The kernel sets "Built-In" on the MacBook keyboard.
+        // If it is missing, the internal transports (FIFO on Apple silicon, SPI on Intel Macs) identify it.
         let builtIn = (prop(kIOHIDBuiltInKey) as Bool?) ?? ["FIFO", "SPI"].contains(transport)
         return KeyboardInfo(
             name: prop(kIOHIDProductKey) ?? "Unknown keyboard",

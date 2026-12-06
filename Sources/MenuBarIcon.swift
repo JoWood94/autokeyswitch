@@ -41,8 +41,8 @@ enum MenuBarIcon {
             roundedRect(front).fill()
 
             // The label is punched out of the filled key.
-            let font = labelFont(size: 7.6 * front.width / frontRect.width * (label.count > 2 ? 0.78 : 1))
-            let text = NSAttributedString(string: label, attributes: [.font: font, .foregroundColor: NSColor.black])
+            let text = fittedLabel(label, in: front)
+            let font = text.attribute(.font, at: 0, effectiveRange: nil) as! NSFont
             let origin = NSPoint(x: front.midX - text.size().width / 2,
                                  y: front.midY + font.capHeight / 2 - font.ascender)
             context.compositingOperation = .destinationOut
@@ -78,6 +78,18 @@ enum MenuBarIcon {
     private static func roundedRect(_ rect: NSRect, extraRadius: CGFloat = 0) -> NSBezierPath {
         let radius = (rect.width - 2 * extraRadius) * 0.215 + extraRadius
         return NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+    }
+
+    /// The label at its normal size, shrunk only as much as needed to fit inside the key.
+    private static func fittedLabel(_ label: String, in key: NSRect) -> NSAttributedString {
+        let maxWidth = key.width - 2.6
+        var size = 7.6 * key.width / frontRect.width
+        func make() -> NSAttributedString {
+            NSAttributedString(string: label, attributes: [.font: labelFont(size: size), .foregroundColor: NSColor.black])
+        }
+        let width = make().size().width
+        if width > maxWidth { size *= maxWidth / width }
+        return make()
     }
 
     private static func labelFont(size: CGFloat) -> NSFont {
