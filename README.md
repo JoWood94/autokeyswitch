@@ -18,6 +18,18 @@ There's nothing to configure up front. The first time, switch layout by hand (�
 while typing on each keyboard: AutoKeySwitch remembers it for that keyboard and applies it from then on.
 You can also pick each layout from the app's menu (**Built-in keyboard** / **External keyboard**).
 
+## PC-layout keyboards
+
+Many external keyboards (mechanical ones especially) have the Windows order in the bottom-left corner:
+**Ctrl, Win, Alt**, with Alt next to the space bar. On a Mac that puts ⌥ Option where your thumb
+expects ⌘ Command. Turn on **Swap ⌥ Option and ⌘ Command on External Keyboard** in the app's menu
+to get the Mac order (Control, Option, Command) back. Only the left-hand keys are swapped,
+and the MacBook's built-in keyboard is never touched.
+
+The swap lives in the HID system, not in a file: the app applies it whenever a keyboard is connected
+and removes it when you turn the option off or quit the app.
+If your keyboard has its own Mac mode (often Fn + A or a switch), use that instead and leave this off.
+
 ## Installation
 
 There is no ready-made download: you build the app on your own Mac. You need **Xcode** (free); you **don't** need an Apple developer account.
@@ -53,6 +65,8 @@ If you change `project.yml`, regenerate it with `xcodegen generate`.
 - `KeyboardMonitor.swift` listens to key presses with IOHIDManager and reads which device they come from.
   The MacBook keyboard has the `Built-In` property; every other keyboard counts as external.
   Only the source keyboard of a key press matters: characters are never stored or sent anywhere.
+- `ModifierSwap.swift` swaps left Option/Command on external keyboards with the same HID key remapping
+  `hidutil` uses (`UserKeyMapping`), keeping any mapping set by other tools.
 - `InputSources.swift` switches the layout with the Text Input Sources (TIS) API.
 - The layout changes only when you move from one keyboard to the other.
 - A layout you pick by hand while typing on a keyboard becomes that keyboard's layout (stored in the app's preferences).

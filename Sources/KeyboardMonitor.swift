@@ -20,6 +20,8 @@ struct KeyboardInfo {
 /// Requires the Input Monitoring permission.
 final class KeyboardMonitor {
     var onKeyDown: ((KeyboardInfo) -> Void)?
+    /// A keyboard was connected (also called once for each keyboard already connected at start).
+    var onKeyboardConnected: ((KeyboardInfo) -> Void)?
 
     private let manager: IOHIDManager
     private var isOpen = false
@@ -38,6 +40,11 @@ final class KeyboardMonitor {
         IOHIDManagerRegisterInputValueCallback(manager, { context, _, _, value in
             guard let context else { return }
             Unmanaged<KeyboardMonitor>.fromOpaque(context).takeUnretainedValue().handle(value)
+        }, Unmanaged.passUnretained(self).toOpaque())
+        IOHIDManagerRegisterDeviceMatchingCallback(manager, { context, _, _, device in
+            guard let context else { return }
+            let monitor = Unmanaged<KeyboardMonitor>.fromOpaque(context).takeUnretainedValue()
+            monitor.onKeyboardConnected?(KeyboardMonitor.info(for: device))
         }, Unmanaged.passUnretained(self).toOpaque())
 
         // commonModes: keep receiving events while the menu is open.

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		46DEDC6A179B713E8CFF5401 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = DA9B1E95179644BE99AD35BE /* Assets.xcassets */; };
+		672A1CCB1CA5626A43FBCEC0 /* ModifierSwap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960D7D343AE96790B17BFADB /* ModifierSwap.swift */; };
 		745ABEF74041729D88236ECA /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC4653F39FFE1915101EBB1 /* Settings.swift */; };
 		9B354D0D7338D3C9890A1081 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB881BA55D87ABC29ACC5D7A /* main.swift */; };
 		B6D189F5D00F51155D9E6174 /* InputSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2224884F0997E8E1009AAF09 /* InputSources.swift */; };
@@ -23,6 +24,7 @@
 		3BC4653F39FFE1915101EBB1 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		6C0D0A47EE9B8C3ECAFFE037 /* KeyboardMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardMonitor.swift; sourceTree = "<group>"; };
 		852A279B1D05568106EF9F9A /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		960D7D343AE96790B17BFADB /* ModifierSwap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifierSwap.swift; sourceTree = "<group>"; };
 		BB881BA55D87ABC29ACC5D7A /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		C7124D3E65A280354F4E5C5F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		DA9B1E95179644BE99AD35BE /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -37,6 +39,7 @@
 				6C0D0A47EE9B8C3ECAFFE037 /* KeyboardMonitor.swift */,
 				BB881BA55D87ABC29ACC5D7A /* main.swift */,
 				2660BB3D66F378F0C32AF737 /* MenuBarIcon.swift */,
+				960D7D343AE96790B17BFADB /* ModifierSwap.swift */,
 				3BC4653F39FFE1915101EBB1 /* Settings.swift */,
 			);
 			path = Sources;
@@ -151,6 +154,7 @@
 				B6D189F5D00F51155D9E6174 /* InputSources.swift in Sources */,
 				C64E3621C3EE8FB6558F2B02 /* KeyboardMonitor.swift in Sources */,
 				EBC4EBEEB1E72F441732874F /* MenuBarIcon.swift in Sources */,
+				672A1CCB1CA5626A43FBCEC0 /* ModifierSwap.swift in Sources */,
 				745ABEF74041729D88236ECA /* Settings.swift in Sources */,
 				9B354D0D7338D3C9890A1081 /* main.swift in Sources */,
 			);

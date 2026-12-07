@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var retryTimer: Timer?
     private var shownLabel: String?
     private var swapTimer: Timer?
+    private var swapRetry: Timer?
     /// The last layout the app selected itself, so that change isn't "learned".
     private var appSelectedID: String?
 
@@ -20,6 +21,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         monitor.onKeyDown = { [weak self] info in self?.keyboardUsed(info) }
+        monitor.onKeyboardConnected = { [weak self] info in self?.keyboardConnected(info) }
+        ModifierSwap.apply(Settings.swapOptionCommand)
         // Keep the icon in sync with the active layout, whoever changes it.
         // A menu bar app is never the active app, so ask for immediate delivery:
         // by default these notifications are held back while the app is inactive.
@@ -29,6 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             suspensionBehavior: .deliverImmediately)
         startMonitoring()
         updateIcon()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        // The swap lives in the HID system: leave the keyboards as they were.
+        if Settings.swapOptionCommand { ModifierSwap.apply(false) }
     }
 
     // MARK: - Monitoring
@@ -47,6 +55,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.retryTimer = nil
             log("permission granted, monitoring started")
             self.updateIcon()
+        }
+    }
+
+    private func keyboardConnected(_ info: KeyboardInfo) {
+        guard info.kind == .external, Settings.swapOptionCommand else { return }
+        // The HID service behind the device shows up a moment after it.
+        swapRetry?.invalidate()
+        swapRetry = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { _ in
+            ModifierSwap.apply(true)
         }
     }
 
@@ -149,6 +166,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let swap = item("Swap ⌥ Option and ⌘ Command on External Keyboard", #selector(toggleSwapOptionCommand))
+        swap.state = Settings.swapOptionCommand ? .on : .off
+        swap.toolTip = "For PC-layout keyboards (Ctrl, Win, Alt): puts Command next to the space bar, as on a Mac."
+        menu.addItem(swap)
         let login = item("Open at Login", #selector(toggleLaunchAtLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
@@ -165,6 +186,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Settings.enabled.toggle()
         lastKind = nil // the next key press applies the right layout again
         updateIcon()
+    }
+
+    @objc private func toggleSwapOptionCommand() {
+        Settings.swapOptionCommand.toggle()
+        ModifierSwap.apply(Settings.swapOptionCommand)
     }
 
     @objc private func chooseSource(_ sender: NSMenuItem) {
