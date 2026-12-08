@@ -59,12 +59,19 @@ Build files stay in the project's `build/` folder.
 1. **Input Monitoring permission.** macOS asks for it on first launch: grant it in
    *System Settings → Privacy & Security → Input Monitoring*.
    Until then, the menu bar icon shows a key with "!". As soon as you grant it, the app starts on its own.
-2. **Keyboard layouts.** The layouts you want must be enabled in
-   *System Settings → Keyboard → Input Sources*.
-   The built-in keyboard keeps the layout in use the first time you type on it; each external keyboard
-   is set up when you connect it (AutoKeySwitch asks when more than one layout could fit).
+2. **Keyboard layouts.** Nothing to set up by hand:
+   - the built-in keyboard keeps the layout in use the first time you type on it;
+   - each external keyboard is set up when you connect it. If macOS opens **Keyboard Setup Assistant**
+     ("press the key to the right of the left Shift…"), complete it: AutoKeySwitch waits for it and uses
+     what it finds out. When exactly one of your enabled layouts fits, it's picked without asking;
+     otherwise a **New keyboard** dialog asks, and a layout you haven't enabled yet in
+     *System Settings → Keyboard → Input Sources* is added for you;
+   - keyboards that are already connected when the app starts are set up the same way.
+
    To change one later, pick it from the app's menu or switch layout by hand while typing on that keyboard.
 3. **Open at login.** In the app's menu, turn on **Settings → Open at Login**.
+   If your external keyboard has the PC order (Ctrl, Win, Alt), also turn on
+   **Settings → Swap ⌥ Option and ⌘ Command on External Keyboards**.
 4. Optional: the AutoKeySwitch icon already shows the active layout, so you can hide the system one in
    *System Settings → Keyboard → Text Input → Edit… → Show Input menu in menu bar*.
 
@@ -77,6 +84,10 @@ git pull
 ```bash
 ./scripts/install.sh
 ```
+
+The script quits the running copy first (removing the Option/Command swap, which the new copy
+applies again). Your settings (each keyboard's layout, devices marked in **Use as Keyboard**,
+the swap) are kept: they live in the app's preferences, not inside the app.
 
 With "Sign to Run Locally", macOS treats every new build as a different app.
 After an update you need to grant Input Monitoring again:
@@ -103,11 +114,28 @@ security find-identity -v -p codesigning
 | `xcodebuild: error: … requires Xcode` | Only the Command Line Tools are installed: install Xcode and select it with `xcode-select` (see above). |
 | Terminal asks you to accept the Xcode license | Open Xcode once, or run `sudo xcodebuild -license accept`. |
 | The icon shows "!" | Input Monitoring hasn't been granted (see *First launch*). |
-| The layout doesn't change | Check that the layout picked in the menu is enabled in Input Sources. |
+| The layout doesn't change | Check that the layout picked in the menu is enabled in Input Sources, and that **Enabled** is on. |
+| A new keyboard got the wrong layout | macOS only knows its shape (ANSI/ISO/JIS), and one of your layouts fitted it. Pick the right one from the menu, or switch layout by hand while typing on it. |
+| A mouse or game controller asks to be set up as a keyboard | Choose **Not a Keyboard** in the dialog, or uncheck it in **Settings → Use as Keyboard**. |
+| A keyboard doesn't appear in the menu | It doesn't look like a keyboard (e.g. it has a built-in touchpad and no Caps Lock LED): check it in **Settings → Use as Keyboard**. |
+| The dialog came up at a bad moment | Choose **Later**: it asks again the next time you connect that keyboard, or pick its layout from the menu. |
+| Option and Command are still swapped after quitting | The app was force-quit (e.g. `kill -9`) and couldn't undo it: open AutoKeySwitch and quit it normally, or unplug and replug the keyboard. |
 | Every keyboard counts as external | Karabiner-Elements and similar tools create a virtual keyboard, so key presses come from it. |
+
+To see what the app detects (each device, whether it counts as a keyboard, what macOS knows of it and
+its layout), run:
+
+```bash
+/Applications/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch --list
+```
 
 ## Uninstalling
 
 1. In the app's menu, choose **Quit AutoKeySwitch**.
 2. Move `AutoKeySwitch.app` from Applications to the Trash.
 3. Remove AutoKeySwitch from *Privacy & Security → Input Monitoring* and from *General → Login Items*.
+4. Optionally, delete its settings:
+
+```bash
+defaults delete local.autokeyswitch
+```
