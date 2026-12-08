@@ -21,12 +21,45 @@ There's nothing to configure up front.
 - **A keyboard AutoKeySwitch hasn't seen before:** it is set up as soon as you connect it.
   If macOS opens Keyboard Setup Assistant to identify it, AutoKeySwitch waits for it to finish.
   macOS only knows the keyboard's shape (ANSI, ISO, JIS) or, for some keyboards, the language
-  printed on its keys. When exactly one of your input sources fits, it's used without asking;
-  otherwise AutoKeySwitch asks which input source to use, and adds it to your input sources if needed.
+  printed on its keys, never the exact input source (U.S. or U.S. International?). So:
+  - when exactly one of your enabled input sources fits, it's used without asking
+    (an ANSI keyboard on a Mac with Italian and U.S. International enabled gets U.S. International);
+  - otherwise a **New keyboard** dialog asks for the language and input source, the way System Settings
+    does, with your enabled ones first. A layout you haven't enabled yet is added to your input sources.
+    **Later** leaves it unset (pick it from the menu when you like); **Not a Keyboard** tells
+    AutoKeySwitch to ignore that device.
 - Keyboards seen before get their layout back as soon as they're connected.
+- Each keyboard is recognized by make and model, so two identical keyboards share a layout.
 
-To change a keyboard's layout, pick it from the app's menu (one entry per connected keyboard),
-or switch layout by hand (🌐 / Fn or ⌃Space) while typing on it: AutoKeySwitch remembers it.
+To change a keyboard's layout, pick it from the app's menu, or switch layout by hand
+(🌐 / Fn or ⌃Space) while typing on it: AutoKeySwitch remembers it for that keyboard.
+
+### Mice and game controllers
+
+Many mice (Logitech's MX series, for one) and game controllers (Xbox) tell macOS they are also a
+keyboard, to send shortcuts from their extra buttons. AutoKeySwitch ignores them: their buttons don't
+switch layout, and they don't appear in the menu. If it gets a device wrong either way (say, a keyboard
+with a built-in touchpad), fix it in **Settings → Use as Keyboard**.
+
+## Menu
+
+```
+Last keyboard: EPOMAKER TH80 X
+Enabled
+───────────────────────────────────
+Built-in keyboard: Italian                 ▸
+EPOMAKER TH80 X: U.S. International – PC   ▸   one row per connected keyboard
+───────────────────────────────────
+Settings                                   ▸
+    Use as Keyboard                            every connected device that claims to be a keyboard
+      ✓ EPOMAKER TH80 X
+        MX Master 3
+    Swap ⌥ Option and ⌘ Command on External Keyboards
+    Open at Login
+Quit AutoKeySwitch
+```
+
+**Enabled** pauses switching without quitting the app.
 
 ## PC-layout keyboards
 
@@ -34,7 +67,7 @@ Many external keyboards (mechanical ones especially) have the Windows order in t
 **Ctrl, Win, Alt**, with Alt next to the space bar. On a Mac that puts ⌥ Option where your thumb
 expects ⌘ Command. Turn on **Settings → Swap ⌥ Option and ⌘ Command on External Keyboards** in the app's menu
 to get the Mac order (Control, Option, Command) back. Only the left-hand keys are swapped,
-and the MacBook's built-in keyboard is never touched.
+on real keyboards only: the MacBook's built-in keyboard, mice and game controllers are never touched.
 
 The swap lives in the HID system, not in a file: the app applies it whenever a keyboard is connected
 and removes it when you turn the option off or quit the app.
@@ -75,31 +108,32 @@ If you change `project.yml`, regenerate it with `xcodegen generate`.
 
 - `KeyboardMonitor.swift` listens to key presses with IOHIDManager and reads which device they come from.
   The MacBook keyboard has the `Built-In` property; every other keyboard counts as external and is
-  told apart by vendor and product ID. Mice and game controllers that present a keyboard interface
-  for their buttons (no keyboard LEDs, and also a mouse, pointer, joystick or gamepad) are ignored.
-  Either way can be overridden in **Settings → Use as Keyboard**, or with **Not a Keyboard** in the
-  new-keyboard dialog (a keyboard with a built-in touchpad and no Caps Lock LED, a game controller…).
+  told apart by vendor and product ID. A device counts as a keyboard if it declares keyboard LEDs
+  (Caps Lock: only devices you type on need to know its state) or has an interface that is nothing
+  but a keyboard. Mice and game controllers also declare a mouse, pointer, joystick or gamepad, and
+  no LEDs. The user's choice in **Settings → Use as Keyboard** wins over this.
   Only the source keyboard of a key press matters: characters are never stored or sent anywhere.
 - `KeyboardSetup.swift` sets up new keyboards: it reads the HID country code or the keyboard type
   Keyboard Setup Assistant stored (`/Library/Preferences/com.apple.keyboardtype.plist`), keeps the
   enabled input sources that fit, and asks when there isn't exactly one.
-- `ModifierSwap.swift` swaps left Option/Command on external keyboards (not on mice) with the same HID key remapping
-  `hidutil` uses (`UserKeyMapping`), keeping any mapping set by other tools.
+- `ModifierSwap.swift` swaps left Option/Command on external keyboards (not on mice or controllers)
+  with the same HID key remapping `hidutil` uses (`UserKeyMapping`), keeping any mapping set by
+  other tools. It's removed on quit, `pkill` included.
 - `InputSources.swift` switches the layout with the Text Input Sources (TIS) API.
 - The layout changes only when you move from one keyboard to the other.
 - A layout you pick by hand while typing on a keyboard becomes that keyboard's layout (stored in the app's preferences).
-- Two keyboards of the same make and model share a layout.
 
 ## Known limitations
 
 - The switch happens on the first key pressed on the new keyboard, so that character may still come out in the previous layout.
   To avoid it, tap a modifier first (⇧ or ⌘): that's enough to switch the layout.
 - Tools that create a virtual keyboard (Karabiner-Elements and similar) make every key press look external.
+- Two keyboards of the same make and model share a layout.
 
 ## Diagnostics
 
 ```bash
-"/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --list      # detected keyboards and enabled layouts
+"/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --list      # devices, whether each is a keyboard, what macOS knows of it, its layout
 "/path/AutoKeySwitch.app/Contents/MacOS/AutoKeySwitch" --verbose   # log every switch
 ```
 
