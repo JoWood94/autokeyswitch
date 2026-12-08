@@ -13,15 +13,15 @@ if CommandLine.arguments.contains("--list") {
     let monitor = KeyboardMonitor()
     print("Input Monitoring permission: \(KeyboardMonitor.accessGranted ? "granted" : "NOT granted")")
     print("\nKeyboards:")
-    for kb in monitor.connectedKeyboards() {
-        print(String(format: "  %-40@ %-9@ transport=%@ vid=0x%04X pid=0x%04X",
-                     kb.name, kb.kind.label, kb.transport, kb.vendorID, kb.productID))
+    for (kb, typing) in monitor.connectedDevices() {
+        print(String(format: "  %-40@ %-9@ transport=%@ id=%@ keyboard=%@ country=%d hardware=%@ layout=%@",
+                     kb.name, kb.kind.label, kb.transport, kb.id, typing ? "yes" : "no", kb.countryCode,
+                     "\(KeyboardHardware.read(for: kb))", Settings.sourceID(for: kb.id) ?? "not set"))
     }
     print("\nEnabled input sources (current: \(InputSources.currentID())):")
     for source in InputSources.enabled() {
         print("  \(source.id)  —  \(source.name)")
     }
-    print("\nSettings: built-in → \(Settings.sourceID(for: .builtIn) ?? "not set"), external → \(Settings.sourceID(for: .external) ?? "not set")")
     exit(0)
 }
 

@@ -61,9 +61,10 @@ Build files stay in the project's `build/` folder.
    Until then, the menu bar icon shows a key with "!". As soon as you grant it, the app starts on its own.
 2. **Keyboard layouts.** The layouts you want must be enabled in
    *System Settings → Keyboard → Input Sources*.
-   Then, while typing on each keyboard, switch to the layout you want for it (🌐 / Fn or ⌃Space):
-   AutoKeySwitch remembers it. Or pick them from the app's menu (**Built-in keyboard** / **External keyboard**).
-3. **Open at login.** In the app's menu, turn on **Open at Login**.
+   The built-in keyboard keeps the layout in use the first time you type on it; each external keyboard
+   is set up when you connect it (AutoKeySwitch asks when more than one layout could fit).
+   To change one later, pick it from the app's menu or switch layout by hand while typing on that keyboard.
+3. **Open at login.** In the app's menu, turn on **Settings → Open at Login**.
 4. Optional: the AutoKeySwitch icon already shows the active layout, so you can hide the system one in
    *System Settings → Keyboard → Text Input → Edit… → Show Input menu in menu bar*.
 

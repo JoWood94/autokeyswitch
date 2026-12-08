@@ -2,15 +2,20 @@ import AppKit
 
 /// Menu bar glyph: two keycaps with sync arrows. The key in front is filled and shows
 /// the active layout ("US", "IT", …) punched out of it; the key behind is a blank outline.
+/// With a single keyboard connected there is nothing to switch between: just the front key.
 /// Geometry matches the "Menu bar icon" artboard (26 × 18 pt, y pointing down).
 enum MenuBarIcon {
     private static let size = NSSize(width: 26, height: 18)
     private static let frontRect = NSRect(x: 11.5, y: 4.5, width: 13, height: 13)
     private static let backRect = NSRect(x: 1.5, y: 1.5, width: 11, height: 11)
+    private static let singleSize = NSSize(width: 16, height: 18)
+    private static let singleRect = NSRect(x: 1.5, y: 2.5, width: 13, height: 13)
     private static let gap: CGFloat = 1.4
 
-    static func image(label: String) -> NSImage {
-        image(front: frontRect, label: label, back: backRect)
+    static func image(label: String, single: Bool = false) -> NSImage {
+        single
+            ? image(size: singleSize, front: singleRect, label: label, back: nil)
+            : image(size: size, front: frontRect, label: label, back: backRect)
     }
 
     /// One frame of the swap: progress 0 shows `from` in front, 1 shows `to` in front.
@@ -20,24 +25,26 @@ enum MenuBarIcon {
         let leaving = lerp(frontRect, backRect, eased)  // old front key heading to the back
         let arriving = lerp(backRect, frontRect, eased) // back key coming forward
         return eased < 0.5
-            ? image(front: leaving, label: from, back: arriving)
-            : image(front: arriving, label: to, back: leaving)
+            ? image(size: size, front: leaving, label: from, back: arriving)
+            : image(size: size, front: arriving, label: to, back: leaving)
     }
 
-    private static func image(front: NSRect, label: String, back: NSRect) -> NSImage {
+    private static func image(size: NSSize, front: NSRect, label: String, back: NSRect?) -> NSImage {
         let image = NSImage(size: size, flipped: true) { _ in
             guard let context = NSGraphicsContext.current else { return false }
             NSColor.black.set()
 
-            let backKey = roundedRect(back)
-            backKey.lineWidth = 1.3
-            backKey.stroke()
-            arrows().stroke()
+            if let back {
+                let backKey = roundedRect(back)
+                backKey.lineWidth = 1.3
+                backKey.stroke()
+                arrows().stroke()
 
-            // A clear gap around the front key separates it from what's behind.
-            context.compositingOperation = .clear
-            roundedRect(front.insetBy(dx: -gap, dy: -gap), extraRadius: gap).fill()
-            context.compositingOperation = .sourceOver
+                // A clear gap around the front key separates it from what's behind.
+                context.compositingOperation = .clear
+                roundedRect(front.insetBy(dx: -gap, dy: -gap), extraRadius: gap).fill()
+                context.compositingOperation = .sourceOver
+            }
             roundedRect(front).fill()
 
             // The label is punched out of the filled key.
