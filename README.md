@@ -49,12 +49,15 @@ Enabled
 ───────────────────────────────────
 Built-in keyboard: Italian                 ▸
 EPOMAKER TH80 X: U.S. International – PC   ▸   one row per connected keyboard
+    ✓ U.S. International – PC                  its layout, from your input sources
+      Italian
+    ─────────────────────────────
+    ✓ Swap ⌥ Option and ⌘ Command              per keyboard (external ones only)
 ───────────────────────────────────
 Settings                                   ▸
     Use as Keyboard                            every connected device that claims to be a keyboard
       ✓ EPOMAKER TH80 X
         MX Master 3
-    Swap ⌥ Option and ⌘ Command on External Keyboards
     Open at Login
 Quit AutoKeySwitch
 ```
@@ -65,13 +68,15 @@ Quit AutoKeySwitch
 
 Many external keyboards (mechanical ones especially) have the Windows order in the bottom-left corner:
 **Ctrl, Win, Alt**, with Alt next to the space bar. On a Mac that puts ⌥ Option where your thumb
-expects ⌘ Command. Turn on **Settings → Swap ⌥ Option and ⌘ Command on External Keyboards** in the app's menu
-to get the Mac order (Control, Option, Command) back. Only the left-hand keys are swapped,
-on real keyboards only: the MacBook's built-in keyboard, mice and game controllers are never touched.
+expects ⌘ Command. Turn on **Swap ⌥ Option and ⌘ Command** in that keyboard's submenu (or in the
+**New keyboard** dialog) to get the Mac order (Control, Option, Command) back. It's set per keyboard:
+only the left-hand keys of the keyboards you choose are swapped, and the MacBook's built-in keyboard
+is never touched.
 
-The swap lives in the HID system, not in a file: the app applies it whenever a keyboard is connected
-and removes it when you turn the option off or quit the app.
-If your keyboard has its own Mac mode (often Fn + A or a switch), use that instead and leave this off.
+The swap lives in the HID system, not in a file: the app applies it whenever the keyboard is connected
+(reconnects and wake from sleep included) and removes it when you turn the option off or quit the app.
+If your keyboard has its own Mac mode (often Fn + A or a switch, or automatic OS detection as on many Logitech
+keyboards), use that instead and leave this off for it.
 
 ## Installation
 
@@ -116,9 +121,10 @@ If you change `project.yml`, regenerate it with `xcodegen generate`.
 - `KeyboardSetup.swift` sets up new keyboards: it reads the HID country code or the keyboard type
   Keyboard Setup Assistant stored (`/Library/Preferences/com.apple.keyboardtype.plist`), keeps the
   enabled input sources that fit, and asks when there isn't exactly one.
-- `ModifierSwap.swift` swaps left Option/Command on external keyboards (not on mice or controllers)
-  with the same HID key remapping `hidutil` uses (`UserKeyMapping`), keeping any mapping set by
-  other tools. It's removed on quit, `pkill` included.
+- `ModifierSwap.swift` swaps left Option/Command on the external keyboards that have it on, with the
+  same HID key remapping `hidutil` uses (`UserKeyMapping`), keeping any mapping set by other tools.
+  A reconnected keyboard gets a new HID service, possibly a moment after it appears: the app keeps
+  trying for up to 10 seconds. The swap is removed on quit, `pkill` included.
 - `InputSources.swift` switches the layout with the Text Input Sources (TIS) API.
 - The layout changes only when you move from one keyboard to the other.
 - A layout you pick by hand while typing on a keyboard becomes that keyboard's layout (stored in the app's preferences).

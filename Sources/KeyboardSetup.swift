@@ -73,7 +73,7 @@ final class KeyboardSetup: NSObject {
     var onNotKeyboard: ((KeyboardInfo) -> Void)?
 
     private enum Answer {
-        case use(InputSource)
+        case use(InputSource, swapOptionCommand: Bool)
         case later
         case notKeyboard
     }
@@ -160,7 +160,8 @@ final class KeyboardSetup: NSObject {
             return
         }
         switch ask(keyboard, hardware: hardware, fitting: fitting, enabled: enabled) {
-        case .use(let source):
+        case .use(let source, let swap):
+            Settings.setSwapsOptionCommand(swap, for: keyboard.id)
             assign(source, to: keyboard)
         case .later:
             postponed.insert(keyboard.id)
@@ -208,6 +209,7 @@ final class KeyboardSetup: NSObject {
     private var languagePopup: NSPopUpButton!
     private var layoutPopup: NSPopUpButton!
     private var useButton: NSButton!
+    private var swapCheckbox: NSButton!
     private var candidates: [InputSource] = []
     private var firstChoices: [InputSource] = []
 
@@ -243,9 +245,15 @@ final class KeyboardSetup: NSObject {
         fillLanguages(selecting: language)
         fillLayouts(for: language, selecting: preselected?.id)
 
+        swapCheckbox = NSButton(checkboxWithTitle: "Swap ⌥ Option and ⌘ Command", target: nil, action: nil)
+        swapCheckbox.state = Settings.swapsOptionCommand(keyboard.id) ? .on : .off
+        swapCheckbox.toolTip = "For PC-layout keyboards (Ctrl, Win, Alt): puts Command next to the space bar, "
+            + "as on a Mac. Leave it off for keyboards that already have Mac keys or a macOS mode."
+
         let grid = NSGridView(views: [
             [NSTextField(labelWithString: "Language:"), languagePopup],
             [NSTextField(labelWithString: "Input source:"), layoutPopup],
+            [NSGridCell.emptyContentView, swapCheckbox],
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
@@ -259,7 +267,8 @@ final class KeyboardSetup: NSObject {
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             let id = layoutPopup.selectedItem?.representedObject as? String
-            return candidates.first { $0.id == id }.map(Answer.use) ?? .later
+            let swap = swapCheckbox.state == .on
+            return candidates.first { $0.id == id }.map { Answer.use($0, swapOptionCommand: swap) } ?? .later
         case .alertThirdButtonReturn:
             return .notKeyboard
         default:

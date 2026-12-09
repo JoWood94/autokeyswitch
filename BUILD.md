@@ -70,8 +70,8 @@ Build files stay in the project's `build/` folder.
 
    To change one later, pick it from the app's menu or switch layout by hand while typing on that keyboard.
 3. **Open at login.** In the app's menu, turn on **Settings → Open at Login**.
-   If your external keyboard has the PC order (Ctrl, Win, Alt), also turn on
-   **Settings → Swap ⌥ Option and ⌘ Command on External Keyboards**.
+   If an external keyboard has the PC order (Ctrl, Win, Alt), also turn on
+   **Swap ⌥ Option and ⌘ Command** in its submenu (the **New keyboard** dialog offers it too).
 4. Optional: the AutoKeySwitch icon already shows the active layout, so you can hide the system one in
    *System Settings → Keyboard → Text Input → Edit… → Show Input menu in menu bar*.
 
@@ -87,7 +87,9 @@ git pull
 
 The script quits the running copy first (removing the Option/Command swap, which the new copy
 applies again). Your settings (each keyboard's layout, devices marked in **Use as Keyboard**,
-the swap) are kept: they live in the app's preferences, not inside the app.
+which keyboards have the swap) are kept: they live in the app's preferences, not inside the app.
+Versions before the swap was per keyboard had a single switch: if it was on, it is turned on for
+each keyboard set up so far. Turn it off in the submenu of any keyboard that doesn't need it.
 
 With "Sign to Run Locally", macOS treats every new build as a different app.
 After an update you need to grant Input Monitoring again:
@@ -120,6 +122,7 @@ security find-identity -v -p codesigning
 | A keyboard doesn't appear in the menu | It doesn't look like a keyboard (e.g. it has a built-in touchpad and no Caps Lock LED): check it in **Settings → Use as Keyboard**. |
 | The dialog came up at a bad moment | Choose **Later**: it asks again the next time you connect that keyboard, or pick its layout from the menu. |
 | Option and Command are still swapped after quitting | The app was force-quit (e.g. `kill -9`) and couldn't undo it: open AutoKeySwitch and quit it normally, or unplug and replug the keyboard. |
+| Option and Command are swapped on a keyboard that has Mac keys | It got the swap from the old single switch: turn off **Swap ⌥ Option and ⌘ Command** in that keyboard's submenu. |
 | Every keyboard counts as external | Karabiner-Elements and similar tools create a virtual keyboard, so key presses come from it. |
 
 To see what the app detects (each device, whether it counts as a keyboard, what macOS knows of it and

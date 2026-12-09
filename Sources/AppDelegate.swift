@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var shownSingle = false
     private var swapTimer: Timer?
     private var swapRetry: Timer?
+    private var swapAttempts = 0
     /// The last layout the app selected itself, so that change isn't "learned".
     private var appSelectedID: String?
     /// Quits normally on SIGTERM (pkill, install script), so the cleanup below runs.
@@ -41,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self, selector: #selector(inputSourceChanged),
             name: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil,
             suspensionBehavior: .deliverImmediately)
+        Settings.migrateLegacySwap()
         startMonitoring()
         // The system may list the keyboards before the callbacks are set: catch up.
         monitor.connectedKeyboards().forEach(keyboardConnected)
@@ -50,7 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         // The swap lives in the HID system: leave the keyboards as they were.
-        if Settings.swapOptionCommand { ModifierSwap.apply(false) }
+        swapRetry?.invalidate()
+        ModifierSwap.apply(to: [])
     }
 
     // MARK: - Monitoring
@@ -76,18 +79,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         guard info.kind == .external else { return }
         setup.keyboardConnected(info)
-        guard Settings.swapOptionCommand else { return }
-        // The HID service behind the device shows up a moment after it.
-        swapRetry?.invalidate()
-        swapRetry = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
-            self?.applySwap()
-        }
+        applySwap()
     }
 
-    /// Only on real keyboards: mice with a keyboard interface keep their shortcuts.
+    /// Swaps Option and Command on the keyboards that have it on (`Settings.swapOptionCommandKeyboards`).
+    /// A reconnected keyboard gets a new HID service, which may show up a moment after the keyboard:
+    /// until each connected one has its service, try again.
     private func applySwap() {
-        let keyboards = monitor.connectedKeyboards().filter { $0.kind == .external }.map(\.id)
-        ModifierSwap.apply(Settings.swapOptionCommand, to: Set(keyboards))
+        swapRetry?.invalidate()
+        swapAttempts = 0
+        trySwap()
+    }
+
+    private func trySwap() {
+        let wanted = Settings.swapOptionCommandKeyboards
+        let connected = Set(monitor.connectedKeyboards().map(\.id))
+        let missing = wanted.intersection(connected).subtracting(ModifierSwap.apply(to: wanted))
+        guard !missing.isEmpty else { return }
+        swapAttempts += 1
+        guard swapAttempts <= 40 else {
+            log("no HID service for \(missing.sorted()) after 10 s: Option/Command not swapped")
+            return
+        }
+        swapRetry = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: false) { [weak self] _ in
+            self?.trySwap()
+        }
     }
 
     private func keyboardRemoved(_ info: KeyboardInfo) {
@@ -98,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func layoutAssigned(_ source: InputSource, to keyboard: KeyboardInfo) {
+        applySwap() // the setup dialog may have turned the swap on
         guard Settings.enabled, lastKeyboardID == keyboard.id else { return }
         appSelectedID = source.id
         InputSources.select(source)
@@ -210,6 +227,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 entry.state = source.id == current ? .on : .off
                 sub.addItem(entry)
             }
+            if row.id != KeyboardInfo.builtInID {
+                sub.addItem(.separator())
+                let swap = item("Swap ⌥ Option and ⌘ Command", #selector(toggleSwapOptionCommand(_:)))
+                swap.representedObject = row.id
+                swap.state = Settings.swapsOptionCommand(row.id) ? .on : .off
+                swap.toolTip = "For PC-layout keyboards (Ctrl, Win, Alt): puts Command next to the space bar, "
+                    + "as on a Mac. Leave it off for keyboards that already have Mac keys or a macOS mode."
+                sub.addItem(swap)
+            }
             parent.submenu = sub
             menu.addItem(parent)
         }
@@ -245,10 +271,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        let swap = item("Swap ⌥ Option and ⌘ Command on External Keyboards", #selector(toggleSwapOptionCommand))
-        swap.state = Settings.swapOptionCommand ? .on : .off
-        swap.toolTip = "For PC-layout keyboards (Ctrl, Win, Alt): puts Command next to the space bar, as on a Mac."
-        menu.addItem(swap)
         let login = item("Open at Login", #selector(toggleLaunchAtLogin))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
@@ -282,8 +304,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applySwap()
     }
 
-    @objc private func toggleSwapOptionCommand() {
-        Settings.swapOptionCommand.toggle()
+    @objc private func toggleSwapOptionCommand(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        Settings.setSwapsOptionCommand(!Settings.swapsOptionCommand(id), for: id)
         applySwap()
     }
 

@@ -8,10 +8,34 @@ enum Settings {
         set { defaults.set(newValue, forKey: "enabled") }
     }
 
-    /// Swap the left Option and Command keys on external keyboards (PC layout → Mac order).
-    static var swapOptionCommand: Bool {
-        get { defaults.bool(forKey: "swapOptionCommand") }
-        set { defaults.set(newValue, forKey: "swapOptionCommand") }
+    /// External keyboards (`KeyboardInfo.id`) whose left Option and Command keys are swapped
+    /// (PC layout → Mac order), minus those the user said aren't keyboards.
+    static var swapOptionCommandKeyboards: Set<String> {
+        Set(defaults.stringArray(forKey: "swapOptionCommand.keyboards") ?? [])
+            .filter { keyboardOverride(for: $0) != false }
+    }
+
+    static func swapsOptionCommand(_ keyboard: String) -> Bool {
+        swapOptionCommandKeyboards.contains(keyboard)
+    }
+
+    static func setSwapsOptionCommand(_ on: Bool, for keyboard: String) {
+        var ids = Set(defaults.stringArray(forKey: "swapOptionCommand.keyboards") ?? [])
+        if on { ids.insert(keyboard) } else { ids.remove(keyboard) }
+        defaults.set(ids.sorted(), forKey: "swapOptionCommand.keyboards")
+    }
+
+    /// Older versions had a single switch for every external keyboard. Turned on, it becomes
+    /// the setting of each keyboard set up so far; either way it is then forgotten.
+    static func migrateLegacySwap() {
+        guard let on = defaults.object(forKey: "swapOptionCommand") as? Bool else { return }
+        defaults.removeObject(forKey: "swapOptionCommand")
+        guard on else { return }
+        let prefix = "source.keyboard."
+        let keyboards = defaults.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) }
+        keyboards.forEach { setSwapsOptionCommand(true, for: $0) }
+        log("Option/Command swap kept for \(keyboards.sorted())")
     }
 
     /// Whether the user said a device (`KeyboardInfo.id`) is a keyboard or not, whatever it looks like:
